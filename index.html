@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生涯シミュレーション｜避妊なし回数</title>
+<style>
+  :root{--ink:#1a1c22;--paper:#f7f4ee;--line:#d9d3c6;--raw:#c2603f;--guard:#5a7a8c;--stop:#b8b2a4;--cut:#3f7d5a;--accent:#c2603f}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",-apple-system,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6;padding:24px 16px 80px;max-width:760px;margin:0 auto}
+  .eyebrow{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--guard);font-weight:700;margin-bottom:6px}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.25;margin-bottom:4px}
+  .sub{font-size:13px;color:#6b6658;margin-bottom:28px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+  .panel h2{font-size:13px;letter-spacing:.08em;color:#6b6658;font-weight:700;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+  .field input[type=number]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-variant-numeric:tabular-nums;background:var(--paper)}
+  .field.hide{display:none}
+  .ctrl{margin-bottom:18px}.ctrl:last-child{margin-bottom:0}
+  .ctrl label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:8px}
+  .ctrl label .val{color:var(--accent);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent);height:4px}
+  .seg-toggle{display:flex;gap:6px;margin-bottom:16px}
+  .seg-toggle button{flex:1;padding:10px 0;border:1px solid var(--line);background:var(--paper);border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums;color:#6b6658}
+  .seg-toggle button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .seg-toggle.sm button{font-size:13px;padding:9px 4px}
+  .result{background:var(--ink);color:#fff;border-radius:14px;padding:28px 24px;margin-bottom:14px}
+  .result .lbl{font-size:12px;letter-spacing:.1em;color:#b9b3a6;margin-bottom:8px}
+  .result .big{font-size:68px;font-weight:800;line-height:.95;font-variant-numeric:tabular-nums}
+  .result .big small{font-size:20px;font-weight:600;color:#c9c3b6;margin-left:8px}
+  .result .note{font-size:12px;color:#9d978a;margin-top:12px;line-height:1.5}
+  .cutcard{background:var(--cut);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:20px;display:none}
+  .cutcard.on{display:block}
+  .cutcard .lbl{font-size:12px;letter-spacing:.1em;color:#cfe6da;margin-bottom:8px}
+  .cutcard .big{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .cutcard .big small{font-size:18px;font-weight:600;color:#cfe6da;margin-left:6px}
+  .cutcard .plus{font-size:14px;color:#dff0e7;margin-top:10px;font-weight:600}
+  .breakdown{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;flex:1;min-width:120px}
+  .stat .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat .t{font-size:11px;color:#6b6658;margin-top:2px}
+  .toggle{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .toggle input{width:20px;height:20px;accent-color:var(--cut)}
+  .toggle label{font-size:15px;font-weight:700}
+  .cutwrap{opacity:.4;pointer-events:none;transition:.2s}
+  .cutwrap.on{opacity:1;pointer-events:auto}
+  .bar{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .seg{height:100%}
+  .seg.raw{background:var(--raw)}.seg.guard{background:var(--guard)}.seg.stop{background:var(--stop)}.seg.cut{background:var(--cut)}
+  .axis{display:flex;justify-content:space-between;font-size:11px;color:#6b6658;margin-top:4px;font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap;font-size:12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .phases{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .ph{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .ph:last-child{border-bottom:none}
+  .ph .name{font-weight:600}
+  .ph .tag{font-size:11px;padding:2px 8px;border-radius:20px;color:#fff;font-weight:700}
+  .ph .meta{color:#6b6658;font-variant-numeric:tabular-nums;font-size:12px}
+  .tag.raw{background:var(--raw)}.tag.guard{background:var(--guard)}.tag.stop{background:var(--stop)}.tag.cut{background:var(--cut)}
+  .freqtable{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
+  .freqtable th,.freqtable td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+  .freqtable th{background:var(--paper);font-weight:700}
+  details{margin-top:20px;font-size:13px;color:#6b6658}
+  summary{cursor:pointer;font-weight:600;color:var(--ink)}
+  details ul{margin:10px 0 0 18px}details li{margin-bottom:4px}
+  .src{font-size:11px;color:#8a8576;margin-top:8px}
+</style>
+</head>
+<body>
+  <div class="eyebrow">失敗込みの試行錯誤</div>
+  <h1>生涯シミュレーション</h1>
+  <p class="sub">避妊なし（生）で性交渉できるのは、生涯で何回なのか。年齢で逓減する頻度を反映。</p>
+
+  <div class="result">
+    <div class="lbl">閉経前に「生」でできる回数</div>
+    <div class="big" id="preCount">—<small>回</small></div>
+    <div class="note" id="preNote"></div>
+  </div>
+
+  <div class="cutcard" id="cutCard">
+    <div class="lbl">パイプカット後 → 生涯「生」回数</div>
+    <div class="big" id="cutTotal">—<small>回</small></div>
+    <div class="plus" id="cutPlus"></div>
+  </div>
+
+  <div class="breakdown">
+    <div class="stat"><div class="n" id="rawAll">—</div><div class="t">生涯「生」合計</div></div>
+    <div class="stat"><div class="n" id="postMeno">—</div><div class="t">うち閉経後</div></div>
+    <div class="stat"><div class="n" id="totalCount">—</div><div class="t">生涯 総回数</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>頻度モデル</h2>
+    <div class="seg-toggle sm" id="modelToggle">
+      <button data-m="sagami" class="active">相模ゴム調査（実態）</button>
+      <button data-m="formula">九九の公式（理想）</button>
+    </div>
+    <div id="sagamiBox">
+      <p style="font-size:12px;color:#6b6658">相手がいる人の月間平均回数を年代別に補間。値は編集可（月あたり回数）。</p>
+      <table class="freqtable">
+        <tr><th>20代</th><th>30代</th><th>40代</th><th>50代</th><th>60代</th></tr>
+        <tr>
+          <td><input type="number" id="f20" value="4.11" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="f30" value="2.68" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="f40" value="1.77" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="f50" value="1.38" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="f60" value="0.97" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+        </tr>
+      </table>
+      <p class="src">出典：相模ゴム工業「ニッポンのセックス」相手がいる人の1ヶ月あたり平均回数</p>
+    </div>
+    <div id="formulaBox" style="display:none">
+      <p style="font-size:12px;color:#6b6658">年齢の十の位 × 9。十の位が「日数」、一の位が「回数」を表す（例：20代→2×9=18→10日に8回）。</p>
+      <table class="freqtable">
+        <tr><th></th><th>20代</th><th>30代</th><th>40代</th><th>50代</th><th>60代</th></tr>
+        <tr><td>目安</td><td>10日に8回</td><td>20日に7回</td><td>30日に6回</td><td>40日に5回</td><td>50日に4回</td></tr>
+        <tr><td>月換算</td><td>24.0</td><td>10.5</td><td>6.0</td><td>3.8</td><td>2.4</td></tr>
+      </table>
+      <p class="src">九九を用いた性愛頻度の公式（理想回数の目安）</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>子供の人数</h2>
+    <div class="seg-toggle" id="kidsToggle">
+      <button data-k="0">0人</button>
+      <button data-k="1">1人</button>
+      <button data-k="2" class="active">2人</button>
+      <button data-k="3">3人</button>
+    </div>
+    <div class="grid">
+      <div class="field" id="fld-dating"><label>お付き合い開始年齢（女性）</label><input type="number" id="datingAge" value="25" min="14" max="45"></div>
+      <div class="field" id="fld-marriage"><label>結婚年齢</label><input type="number" id="marriageAge" value="28" min="16" max="50"></div>
+      <div class="field" id="fld-ttc1"><label>1人目 子作り開始年齢</label><input type="number" id="ttc1Age" value="29" min="18" max="48"></div>
+      <div class="field" id="fld-ttc2"><label>2人目 子作り開始年齢</label><input type="number" id="ttc2Age" value="32" min="18" max="48"></div>
+      <div class="field hide" id="fld-ttc3"><label>3人目 子作り開始年齢</label><input type="number" id="ttc3Age" value="35" min="18" max="48"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>その他のパラメータ</h2>
+    <div class="ctrl"><label>妊娠までの期間 <span class="val"><span id="ttcV">6</span> ヶ月</span></label><input type="range" id="ttcMonths" min="1" max="24" step="1" value="6"></div>
+    <div class="ctrl"><label>性交渉の終了年齢 <span class="val"><span id="endV">60</span> 歳</span></label><input type="range" id="endAge" min="45" max="80" step="1" value="60"></div>
+    <div class="ctrl"><label>閉経年齢 <span class="val"><span id="menoV">50</span> 歳</span></label><input type="range" id="menopause" min="40" max="58" step="1" value="50"></div>
+  </div>
+
+  <div class="panel">
+    <h2>パイプカット シミュレーション</h2>
+    <div class="toggle"><input type="checkbox" id="cutOn"><label for="cutOn">パイプカットを実施する</label></div>
+    <div class="cutwrap" id="cutWrap">
+      <div class="ctrl"><label>実施する年齢（女性側の年齢で換算） <span class="val"><span id="cutAgeV">38</span> 歳</span></label><input type="range" id="cutAge" min="25" max="65" step="1" value="38"></div>
+      <p style="font-size:12px;color:#6b6658;margin-top:8px">術後しばらくは精管内に精子が残るため、実施から半年後を「生」解禁とします。それ以降は避妊期間がすべて「生」に変わります（妊娠中を除く）。</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>生涯タイムライン</h2>
+    <div class="bar" id="bar"></div>
+    <div class="axis" id="axis"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--raw)"></i>生（避妊不要でない期）</span>
+      <span><i class="dot" style="background:var(--cut)"></i>生（カット後/閉経後）</span>
+      <span><i class="dot" style="background:var(--guard)"></i>避妊</span>
+      <span><i class="dot" style="background:var(--stop)"></i>妊娠中（性交渉なし）</span>
+    </div>
+    <div class="phases" id="phases"></div>
+  </div>
+
+  <details>
+    <summary>計算の前提</summary>
+    <ul>
+      <li>各年齢の月間平均回数を年代データから線形補間し、期間ごとに積算します。</li>
+      <li>子作り0人の場合：交際開始〜閉経まで避妊、閉経後〜終了が「生」。</li>
+      <li>子作り開始〜妊娠成立までを「生」とカウント（妊娠まで既定6ヶ月）。</li>
+      <li>妊娠期間（約10ヶ月）＋出産後約1年は避妊または性交渉なしとし、生にカウントしません。</li>
+      <li>閉経以降は避妊不要のため「生」になります。</li>
+      <li>パイプカットは実施から半年後を解禁とし、以降は妊娠中を除き避妊期間がすべて「生」に変わります。</li>
+      <li>平均値での概算です。</li>
+    </ul>
+  </details>
+
+<script>
+const $ = id => document.getElementById(id);
+let numKids = 2;
+let model = "sagami";
+
+// 九九公式の月間回数（10日に8回 等 → 月30日換算）
+const FORMULA = {25:24.0, 35:10.5, 45:6.0, 55:3.75, 65:2.4};
+
+function monthlyAt(age){
+  let pts;
+  if(model==="formula"){
+    pts=[[25,FORMULA[25]],[35,FORMULA[35]],[45,FORMULA[45]],[55,FORMULA[55]],[65,FORMULA[65]]];
+  } else {
+    pts=[[25,+$("f20").value],[35,+$("f30").value],[45,+$("f40").value],[55,+$("f50").value],[65,+$("f60").value]];
+  }
+  if(age<=pts[0][0]) return pts[0][1];
+  if(age>=pts[pts.length-1][0]) return pts[pts.length-1][1];
+  for(let i=0;i<pts.length-1;i++){
+    if(age>=pts[i][0]&&age<=pts[i+1][0]){
+      const t=(age-pts[i][0])/(pts[i+1][0]-pts[i][0]);
+      return pts[i][1]+t*(pts[i+1][1]-pts[i][1]);
+    }
+  }
+  return pts[pts.length-1][1];
+}
+function countSegment(s,e){
+  let total=0, step=0.1;
+  for(let a=s;a<e-1e-9;a+=step){
+    const w=Math.min(step,e-a);
+    const m=(monthlyAt(a)+monthlyAt(a+w))/2;
+    total += m*12*w;
+  }
+  return total;
+}
+
+function build(){
+  const dating=+$("datingAge").value, endAge=+$("endAge").value, meno=+$("menopause").value;
+  const ttcMon=+$("ttcMonths").value, cutOn=$("cutOn").checked, cutAge=+$("cutAge").value;
+  const pregAfter=10/12, postpartum=1, ttcY=ttcMon/12;
+  const cutEffective=cutAge+0.5; // 術後半年で解禁
+  const ttcAges=[+$("ttc1Age").value,+$("ttc2Age").value,+$("ttc3Age").value].slice(0,numKids);
+
+  let ph=[];
+  const add=(s,e,t,label)=>{ if(e>s+1e-9) ph.push({s,e,t,label}); };
+
+  if(numKids===0){
+    add(dating, meno,'guard','交際〜閉経まで（避妊）');
+  } else {
+    let cursor=dating;
+    ttcAges.forEach((ttc,i)=>{
+      const start=Math.max(cursor,ttc);
+      add(cursor,start, 'guard', i===0?'交際〜子作り前（避妊）':`${i+1}人目まで（避妊）`);
+      const rEnd=start+ttcY;        add(start,rEnd,'raw',`${i+1}人目 子作り（生）`);
+      const pEnd=rEnd+pregAfter;    add(rEnd,pEnd,'stop',`${i+1}人目 妊娠中（性交渉なし）`);
+      const ppEnd=pEnd+postpartum;  add(pEnd,ppEnd,'guard','産後（避妊）');
+      cursor=ppEnd;
+    });
+    add(cursor, meno,'guard','閉経まで（避妊）');
+  }
+  add(meno, endAge,'raw','閉経後（生・避妊不要）');
+
+  ph=ph.map(p=>({...p,e:Math.min(p.e,endAge)})).filter(p=>p.e>p.s+1e-9);
+
+  if(cutOn){
+    let out=[];
+    ph.forEach(p=>{
+      if(p.t==='stop'){ out.push(p); return; }
+      if(p.e<=cutEffective){ out.push(p); }
+      else if(p.s>=cutEffective){ out.push({...p,t:'cut'}); }
+      else { out.push({s:p.s,e:cutEffective,t:p.t,label:p.label});
+             out.push({s:cutEffective,e:p.e,t:'cut',label:p.label+'（カット後）'}); }
+    });
+    ph=out;
+  }
+
+  ph.forEach(p=>{ p.n=countSegment(p.s,p.e); });
+
+  let rawPre=0,rawPost=0,cut=0,guard=0;
+  ph.forEach(p=>{
+    if(p.t==='raw'){ if(p.s>=meno-1e-6) rawPost+=p.n; else rawPre+=p.n; }
+    else if(p.t==='cut'){ if(p.s>=meno-1e-6) rawPost+=p.n; else cut+=p.n; }
+    else if(p.t==='guard') guard+=p.n;
+  });
+  const rawAll=rawPre+rawPost+cut;
+  const total=ph.filter(p=>p.t!=='stop').reduce((a,p)=>a+p.n,0);
+  return {ph,dating,endAge,meno,rawPre,rawPost,cut,guard,rawAll,total,cutOn,cutAge};
+}
+
+function baseRawAll(){
+  const saved=$("cutOn").checked; $("cutOn").checked=false;
+  const b=build().rawAll; $("cutOn").checked=saved; return b;
+}
+
+function syncKidFields(){
+  $("fld-ttc1").classList.toggle("hide", numKids<1);
+  $("fld-ttc2").classList.toggle("hide", numKids<2);
+  $("fld-ttc3").classList.toggle("hide", numKids<3);
+}
+
+function render(){
+  syncKidFields();
+  $("ttcV").textContent=$("ttcMonths").value;
+  $("endV").textContent=$("endAge").value;
+  $("menoV").textContent=$("menopause").value;
+  $("cutAgeV").textContent=$("cutAge").value;
+  $("cutWrap").classList.toggle("on",$("cutOn").checked);
+  $("sagamiBox").style.display=model==="sagami"?"block":"none";
+  $("formulaBox").style.display=model==="formula"?"block":"none";
+
+  const r=build();
+  const pre=Math.round(r.rawPre);
+  $("preCount").innerHTML=pre.toLocaleString()+'<small>回</small>';
+  $("preNote").textContent= numKids===0
+    ? `子供0人なら閉経前の生はゼロ。生涯総数 ${Math.round(r.total).toLocaleString()}回 のうち生は全て閉経後です。`
+    : `避妊が不要でない「閉経前」で生にできるのは子作り期間だけ。生涯総数 ${Math.round(r.total).toLocaleString()}回 のうち ${r.total>0?(r.rawPre/r.total*100).toFixed(1):0}% です。`;
+  $("rawAll").textContent=Math.round(r.rawAll).toLocaleString();
+  $("postMeno").textContent=Math.round(r.rawPost).toLocaleString();
+  $("totalCount").textContent=Math.round(r.total).toLocaleString();
+
+  const card=$("cutCard");
+  if(r.cutOn){
+    card.classList.add("on");
+    const base=Math.round(baseRawAll()), now=Math.round(r.rawAll);
+    $("cutTotal").innerHTML=now.toLocaleString()+'<small>回</small>';
+    $("cutPlus").textContent=`カット無し ${base.toLocaleString()}回 から ＋${(now-base).toLocaleString()}回（約${base>0?(now/base).toFixed(1):'∞'}倍）`;
+  } else card.classList.remove("on");
+
+  const span=r.endAge-r.dating;
+  $("bar").innerHTML=r.ph.map(p=>`<div class="seg ${p.t}" style="width:${(p.e-p.s)/span*100}%" title="${p.label}"></div>`).join("");
+  $("axis").innerHTML=`<span>${r.dating}歳</span><span>${r.meno}歳(閉経)</span><span>${r.endAge}歳</span>`;
+  $("phases").innerHTML=r.ph.map(p=>{
+    const tagt=p.t==='raw'?'生':p.t==='cut'?'生(カット後)':p.t==='guard'?'避妊':'交渉なし';
+    const cnt=p.t==='stop'?'—':Math.round(p.n).toLocaleString()+'回';
+    return `<div class="ph"><span class="name">${p.label}</span><span><span class="meta">${p.s.toFixed(1)}–${p.e.toFixed(1)}歳 / ${cnt}</span> <span class="tag ${p.t}">${tagt}</span></span></div>`;
+  }).join("");
+}
+
+// モデル切替
+$("modelToggle").querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    model=b.dataset.m;
+    $("modelToggle").querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    render();
+  });
+});
+// 子供人数トグル
+$("kidsToggle").querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    numKids=+b.dataset.k;
+    $("kidsToggle").querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    render();
+  });
+});
+
+["datingAge","marriageAge","ttc1Age","ttc2Age","ttc3Age","ttcMonths","endAge","menopause","cutOn","cutAge","f20","f30","f40","f50","f60"]
+  .forEach(id=>{ $(id).addEventListener("input",render); $(id).addEventListener("change",render); });
+render();
+</script>
+</body>
+</html>
