@@ -94,10 +94,25 @@
   <div class="panel">
     <h2>頻度モデル</h2>
     <div class="seg-toggle sm" id="modelToggle">
-      <button data-m="sagami" class="active">相模ゴム調査（実態）</button>
+      <button data-m="fujima" class="active">フジマ家モデル</button>
+      <button data-m="sagami">相模ゴム調査（実態）</button>
       <button data-m="formula">九九の公式（理想）</button>
     </div>
-    <div id="sagamiBox">
+    <div id="fujimaBox">
+      <p style="font-size:12px;color:#6b6658">フジマ家の実測ベース。値は編集可（月あたり回数）。</p>
+      <table class="freqtable">
+        <tr><th>20代</th><th>30代</th><th>40代</th><th>50代</th><th>60代</th></tr>
+        <tr>
+          <td><input type="number" id="j20" value="8.3" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="j30" value="6.7" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="j40" value="4.1" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="j50" value="4.1" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+          <td><input type="number" id="j60" value="4.1" step="0.1" style="width:54px;border:none;background:transparent;text-align:center;font-size:12px"></td>
+        </tr>
+      </table>
+      <p class="src">フジマ家「実験ノート」実測値（60代は50代と同値で横ばい補間）</p>
+    </div>
+    <div id="sagamiBox" style="display:none">
       <p style="font-size:12px;color:#6b6658">相手がいる人の月間平均回数を年代別に補間。値は編集可（月あたり回数）。</p>
       <table class="freqtable">
         <tr><th>20代</th><th>30代</th><th>40代</th><th>50代</th><th>60代</th></tr>
@@ -184,14 +199,16 @@
 <script>
 const $ = id => document.getElementById(id);
 let numKids = 2;
-let model = "sagami";
+let model = "fujima";
 
 // 九九公式の月間回数（10日に8回 等 → 月30日換算）
 const FORMULA = {25:24.0, 35:10.5, 45:6.0, 55:3.75, 65:2.4};
 
 function monthlyAt(age){
   let pts;
-  if(model==="formula"){
+  if(model==="fujima"){
+    pts=[[25,+$("j20").value],[35,+$("j30").value],[45,+$("j40").value],[55,+$("j50").value],[65,+$("j60").value]];
+  } else if(model==="formula"){
     pts=[[25,FORMULA[25]],[35,FORMULA[35]],[45,FORMULA[45]],[55,FORMULA[55]],[65,FORMULA[65]]];
   } else {
     pts=[[25,+$("f20").value],[35,+$("f30").value],[45,+$("f40").value],[55,+$("f50").value],[65,+$("f60").value]];
@@ -287,6 +304,7 @@ function render(){
   $("menoV").textContent=$("menopause").value;
   $("cutAgeV").textContent=$("cutAge").value;
   $("cutWrap").classList.toggle("on",$("cutOn").checked);
+  $("fujimaBox").style.display=model==="fujima"?"block":"none";
   $("sagamiBox").style.display=model==="sagami"?"block":"none";
   $("formulaBox").style.display=model==="formula"?"block":"none";
 
@@ -337,7 +355,7 @@ $("kidsToggle").querySelectorAll("button").forEach(b=>{
   });
 });
 
-["datingAge","marriageAge","ttc1Age","ttc2Age","ttc3Age","ttcMonths","endAge","menopause","cutOn","cutAge","f20","f30","f40","f50","f60"]
+["datingAge","marriageAge","ttc1Age","ttc2Age","ttc3Age","ttcMonths","endAge","menopause","cutOn","cutAge","f20","f30","f40","f50","f60","j20","j30","j40","j50","j60"]
   .forEach(id=>{ $(id).addEventListener("input",render); $(id).addEventListener("change",render); });
 render();
 </script>
